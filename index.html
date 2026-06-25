@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini App Hẹn Giờ</title>
+    <!-- Tích hợp Tailwind CSS qua CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Ẩn mũi tên lên/xuống ở input type number */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body>
+    <!-- Container chính -->
+    <div id="appContainer" class="min-h-screen flex items-center justify-center transition-colors duration-500 bg-black font-sans selection:bg-[#FF9500]/30">
+        <div class="w-full max-w-sm flex flex-col items-center px-4">
+            
+            <!-- Tiêu đề ứng dụng -->
+            <h1 class="text-lg font-medium text-white mb-10 tracking-wide opacity-90">
+                Hẹn Giờ
+            </h1>
+
+            <!-- Vòng tròn & Đồng hồ kiểu Apple -->
+            <div class="relative flex justify-center items-center mb-14">
+                <svg class="transform -rotate-90" width="320" height="320" viewBox="0 0 320 320">
+                    <!-- Vòng nền tối -->
+                    <circle
+                        cx="160" cy="160" r="140"
+                        stroke="#2C2C2E" stroke-width="8" fill="transparent"
+                    />
+                    <!-- Vòng tiến độ màu nổi -->
+                    <circle
+                        id="progressCircle"
+                        cx="160" cy="160" r="140"
+                        stroke="#FF9500" stroke-width="8" fill="transparent"
+                        stroke-linecap="round"
+                        class="transition-all duration-300 ease-linear"
+                    />
+                </svg>
+                <div class="absolute flex flex-col items-center">
+                    <!-- Chữ số mỏng, to, khoảng cách đều -->
+                    <span id="timeDisplay" class="text-7xl font-light text-white tracking-tight" style="font-variant-numeric: tabular-nums;">
+                        30:00
+                    </span>
+                    <span class="text-[#8E8E93] text-sm mt-2 flex items-center gap-1.5 font-medium">
+                        <span id="ringingIndicator" class="w-2 h-2 rounded-full bg-[#FF3B30] animate-pulse hidden"></span>
+                        <span id="phaseText">Hoạt động</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Cụm Nút bấm đặc trưng iOS Clock -->
+            <div class="flex justify-between w-full px-2 mb-12">
+                <!-- Nút Hủy (Trái) -->
+                <button
+                    id="btnCancel"
+                    class="w-[80px] h-[80px] rounded-full bg-[#333333] text-white flex items-center justify-center active:opacity-60 transition-opacity"
+                >
+                    <div class="w-[72px] h-[72px] rounded-full border-[3px] border-black flex items-center justify-center font-medium text-base pointer-events-none">
+                        Hủy
+                    </div>
+                </button>
+                
+                <!-- Nút Bắt đầu / Tạm dừng (Phải) -->
+                <button
+                    id="btnToggle"
+                    class="w-[80px] h-[80px] rounded-full flex items-center justify-center active:opacity-60 transition-opacity bg-[#34C759]/20 text-[#34C759]"
+                >
+                    <div id="btnToggleText" class="w-[72px] h-[72px] rounded-full border-[3px] border-black flex items-center justify-center font-medium text-base pointer-events-none">
+                        Bắt đầu
+                    </div>
+                </button>
+            </div>
+
+            <!-- Cài đặt thời gian -->
+            <div class="w-full bg-[#1C1C1E] rounded-xl overflow-hidden mb-6">
+                <!-- Hàng 1: Hoạt động -->
+                <div class="flex items-center justify-between px-4 py-3.5 border-b border-[#38383A]/60">
+                    <span class="text-white text-base">Hoạt động</span>
+                    <div class="flex items-center space-x-1">
+                        <input
+                            id="workMin" type="number" min="0" value="30"
+                            class="w-12 bg-[#2C2C2E] text-white rounded-md px-1 py-1 text-center outline-none focus:ring-1 focus:ring-[#FF9500] disabled:opacity-50 text-sm"
+                        /> <span class="text-[#8E8E93] text-sm mr-2">ph</span>
+                        <input
+                            id="workSec" type="number" min="0" value="0"
+                            class="w-12 bg-[#2C2C2E] text-white rounded-md px-1 py-1 text-center outline-none focus:ring-1 focus:ring-[#FF9500] disabled:opacity-50 text-sm"
+                        /> <span class="text-[#8E8E93] text-sm">s</span>
+                    </div>
+                </div>
+                
+                <!-- Hàng 2: Nghỉ ngơi -->
+                <div class="flex items-center justify-between px-4 py-3.5 border-b border-[#38383A]/60">
+                    <span class="text-white text-base">Nghỉ ngơi</span>
+                    <div class="flex items-center space-x-1">
+                        <input
+                            id="restMin" type="number" min="0" value="0"
+                            class="w-12 bg-[#2C2C2E] text-white rounded-md px-1 py-1 text-center outline-none focus:ring-1 focus:ring-[#34C759] disabled:opacity-50 text-sm"
+                        /> <span class="text-[#8E8E93] text-sm mr-2">ph</span>
+                        <input
+                            id="restSec" type="number" min="0" value="0"
+                            class="w-12 bg-[#2C2C2E] text-white rounded-md px-1 py-1 text-center outline-none focus:ring-1 focus:ring-[#34C759] disabled:opacity-50 text-sm"
+                        /> <span class="text-[#8E8E93] text-sm">s</span>
+                    </div>
+                </div>
+
+                <!-- Nút Áp dụng -->
+                <button 
+                    id="btnApply"
+                    class="w-full text-[#0A84FF] bg-transparent hover:bg-[#2C2C2E] py-3.5 text-base font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    Áp dụng thời gian
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Script điều khiển -->
+    <script>
+        // DOM Elements
+        const appContainer = document.getElementById('appContainer');
+        const timeDisplay = document.getElementById('timeDisplay');
+        const phaseText = document.getElementById('phaseText');
+        const ringingIndicator = document.getElementById('ringingIndicator');
+        const progressCircle = document.getElementById('progressCircle');
+        
+        const btnToggle = document.getElementById('btnToggle');
+        const btnToggleText = document.getElementById('btnToggleText');
+        const btnCancel = document.getElementById('btnCancel');
+        const btnApply = document.getElementById('btnApply');
+
+        const workMinInput = document.getElementById('workMin');
+        const workSecInput = document.getElementById('workSec');
+        const restMinInput = document.getElementById('restMin');
+        const restSecInput = document.getElementById('restSec');
+
+        // State variables
+        let workDuration = 30 * 60;
+        let restDuration = 0;
+        let currentPhase = 'work'; // 'work' | 'rest'
+        let duration = workDuration;
+        let timeLeft = workDuration;
+        
+        let isActive = false;
+        let endTime = null;
+        let isRinging = false;
+        let timerInterval = null;
+
+        // Bán kính & Chu vi SVG
+        const radius = 140;
+        const circumference = 2 * Math.PI * radius;
+        progressCircle.style.strokeDasharray = circumference;
+
+        // Cập nhật giao diện
+        function updateUI() {
+            // Định dạng thời gian
+            const h = Math.floor(timeLeft / 3600);
+            const m = Math.floor((timeLeft % 3600) / 60);
+            const s = timeLeft % 60;
+            let formattedTime = h > 0 
+                ? `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`
+                : `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            timeDisplay.textContent = formattedTime;
+
+            // Chữ trạng thái
+            phaseText.textContent = currentPhase === 'work' ? 'Hoạt động' : 'Nghỉ ngơi';
+            ringingIndicator.style.display = isRinging ? 'block' : 'none';
+
+            // Vòng tròn tiến độ
+            const progressPercentage = ((duration - timeLeft) / duration) * 100;
+            const strokeDashoffset = circumference - (progressPercentage / 100) * circumference;
+            progressCircle.style.strokeDashoffset = isNaN(strokeDashoffset) ? 0 : strokeDashoffset;
+            
+            const activeColor = currentPhase === 'rest' ? '#34C759' : '#FF9500';
+            progressCircle.setAttribute('stroke', activeColor);
+
+            // Nút bấm
+            if (isActive) {
+                btnToggle.className = "w-[80px] h-[80px] rounded-full flex items-center justify-center active:opacity-60 transition-opacity bg-[#FF9500]/20 text-[#FF9500]";
+                btnToggleText.textContent = "Tạm dừng";
+            } else {
+                btnToggle.className = "w-[80px] h-[80px] rounded-full flex items-center justify-center active:opacity-60 transition-opacity bg-[#34C759]/20 text-[#34C759]";
+                btnToggleText.textContent = "Bắt đầu";
+            }
+
+            // Trạng thái Form & Nền
+            const inputs = [workMinInput, workSecInput, restMinInput, restSecInput, btnApply];
+            inputs.forEach(input => input.disabled = isActive);
+
+            if (isRinging) {
+                appContainer.classList.remove('bg-black');
+                appContainer.classList.add('bg-[#1C1C1E]');
+            } else {
+                appContainer.classList.remove('bg-[#1C1C1E]');
+                appContainer.classList.add('bg-black');
+            }
+
+            // Title tab
+            if (isActive) {
+                document.title = `${formattedTime} (${currentPhase === 'rest' ? 'Nghỉ' : 'Hoạt động'}) - Hẹn Giờ`;
+            } else {
+                document.title = 'Mini App Hẹn Giờ';
+            }
+        }
+
+        // Logic chu kỳ lặp
+        function tick() {
+            if (!isActive || !endTime) return;
+            const now = Date.now();
+            const remaining = Math.round((endTime - now) / 1000);
+
+            if (remaining <= 0) {
+                triggerAlarm();
+                
+                let nextPhase = currentPhase;
+                let nextDuration = duration;
+
+                if (currentPhase === 'work') {
+                    if (restDuration > 0) {
+                        nextPhase = 'rest';
+                        nextDuration = restDuration;
+                    } else {
+                        nextPhase = 'work';
+                        nextDuration = workDuration;
+                    }
+                } else {
+                    nextPhase = 'work';
+                    nextDuration = workDuration;
+                }
+
+                currentPhase = nextPhase;
+                duration = nextDuration;
+                timeLeft = nextDuration;
+                endTime = Date.now() + (nextDuration * 1000);
+            } else {
+                timeLeft = remaining;
+            }
+            updateUI();
+        }
+
+        // Phát âm thanh
+        function triggerAlarm() {
+            isRinging = true;
+            updateUI();
+            
+            setTimeout(() => {
+                isRinging = false;
+                updateUI();
+            }, 2000);
+
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioContext();
+                
+                const playBeep = (timeOffset) => {
+                    const osc = ctx.createOscillator();
+                    const gainNode = ctx.createGain();
+                    
+                    osc.connect(gainNode);
+                    gainNode.connect(ctx.destination);
+                    
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(880, ctx.currentTime + timeOffset);
+                    
+                    gainNode.gain.setValueAtTime(0, ctx.currentTime + timeOffset);
+                    gainNode.gain.linearRampToValueAtTime(0.5, ctx.currentTime + timeOffset + 0.05);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + timeOffset + 0.4);
+                    
+                    osc.start(ctx.currentTime + timeOffset);
+                    osc.stop(ctx.currentTime + timeOffset + 0.5);
+                };
+
+                playBeep(0);
+                playBeep(0.5);
+                playBeep(1.0);
+                playBeep(1.5);
+            } catch (error) {
+                console.log("Trình duyệt không hỗ trợ Audio API");
+            }
+        }
+
+        // Sự kiện điều khiển
+        btnToggle.addEventListener('click', () => {
+            if (!isActive) {
+                endTime = Date.now() + (timeLeft * 1000);
+                isActive = true;
+                timerInterval = setInterval(tick, 200);
+            } else {
+                isActive = false;
+                endTime = null;
+                clearInterval(timerInterval);
+            }
+            updateUI();
+        });
+
+        btnCancel.addEventListener('click', () => {
+            isActive = false;
+            endTime = null;
+            clearInterval(timerInterval);
+            currentPhase = 'work';
+            duration = workDuration;
+            timeLeft = workDuration;
+            updateUI();
+        });
+
+        btnApply.addEventListener('click', () => {
+            let wMins = parseInt(workMinInput.value, 10) || 0;
+            let wSecs = parseInt(workSecInput.value, 10) || 0;
+            let rMins = parseInt(restMinInput.value, 10) || 0;
+            let rSecs = parseInt(restSecInput.value, 10) || 0;
+
+            let totalWork = wMins * 60 + wSecs;
+            let totalRest = rMins * 60 + rSecs;
+
+            if (totalWork <= 0) {
+                totalWork = 1;
+                workSecInput.value = 1;
+            }
+            if (totalRest < 0) totalRest = 0;
+
+            workDuration = totalWork;
+            restDuration = totalRest;
+
+            currentPhase = 'work';
+            duration = totalWork;
+            timeLeft = totalWork;
+            
+            isActive = false;
+            endTime = null;
+            clearInterval(timerInterval);
+            updateUI();
+        });
+
+        // Khởi tạo lần đầu
+        updateUI();
+    </script>
+</body>
+</html>
